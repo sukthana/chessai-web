@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChessAI 1.0 — High-Performance UCI Chess Engine</title>
+  <meta name="description" content="ChessAI 1.0 by Sukthana — A Stockfish 19-derived UCI chess engine featuring SFNNv16 NNUE evaluation, 7-man Syzygy tablebases, Lazy SMP multithreading, and PGO+LTO optimization." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+
+  <!-- Navigation -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <rect x="2" y="2" width="28" height="28" rx="7" fill="url(#goldGrad)" fill-opacity="0.16" stroke="url(#goldGrad)" stroke-width="1.5"/>
+            <path d="M10.5 23.5h11M11.5 21l1.5-4.5c-1.8-.8-3-2.5-3-4.6 0-2.6 2-4.9 4.8-5.3L16 5l2.2 1.8c2.2.6 3.8 2.6 3.8 5.1 0 1.4-.5 2.7-1.4 3.6l-1.9 1.9L19.5 21h-8Z" stroke="#E2B86B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <defs>
+              <linearGradient id="goldGrad" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#F5D796"/>
+                <stop offset="1" stop-color="#B8863B"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>
+        <span class="brand-text">Chess<strong>AI</strong> <span class="version-pill">v1.0</span></span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#architecture">Architecture</a>
+        <a href="#explorer">Live Board</a>
+        <a href="#uci-options">UCI Options</a>
+        <a href="#build">Build &amp; CLI</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="../ChessAI.exe" download="ChessAI.exe" class="btn btn-primary btn-sm">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Download Engine
+        </a>
+        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle menu" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+    <div class="mobile-nav" id="mobileNav">
+      <a href="#architecture">Architecture</a>
+      <a href="#explorer">Live Board</a>
+      <a href="#uci-options">UCI Options</a>
+      <a href="#build">Build &amp; CLI</a>
+      <a href="../ChessAI.exe" download="ChessAI.exe">Download ChessAI.exe</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <span class="dot"></span>
+            UCI Chess Engine &bull; GPL-3.0 &bull; Derived from Stockfish 19
+          </div>
+          <h1>
+            Precision Search.<br />
+            <span class="gradient-text">SFNNv16 Neural Power.</span>
+          </h1>
+          <p class="hero-subtitle">
+            Built by <strong>Sukthana</strong>, <strong>ChessAI 1.0</strong> combines Stockfish 19’s
+            <code>SFNNv16</code> neural network (<code>nn-1a298aa575a0.nnue</code>), 7-man Syzygy
+            tablebase probing, and Lazy SMP multithreading into a native PGO + LTO + BMI2 executable.
+          </p>
+
+          <div class="hero-cta">
+            <a href="../ChessAI.exe" download="ChessAI.exe" class="btn btn-primary">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              Download ChessAI.exe
+              <span class="btn-meta">100 MB</span>
+            </a>
+            <a href="#explorer" class="btn btn-ghost">Explore Interactive Board</a>
+            <a href="#uci-options" class="btn btn-ghost">21 UCI Options</a>
+          </div>
+
+          <div class="hero-metrics">
+            <div class="metric-card">
+              <span class="metric-value">SFNNv16</span>
+              <span class="metric-label">Embedded NNUE Net</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-value">7-Man</span>
+              <span class="metric-label">Syzygy WDL + DTZ</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-value">1,024</span>
+              <span class="metric-label">Max Lazy SMP Threads</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-value">246 Ply</span>
+              <span class="metric-label">Max Search Depth</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hero Interactive Mini-Preview -->
+        <div class="hero-visual">
+          <div class="engine-card">
+            <div class="engine-card-header">
+              <div class="engine-status">
+                <span class="status-pulse"></span>
+                <span>UCI Engine Ready</span>
+              </div>
+              <span class="mono-tag">Threads=4 &bull; Hash=256</span>
+            </div>
+
+            <div class="wdl-bar-wrap" title="Win / Draw / Loss probability">
+              <div class="wdl-labels">
+                <span class="wdl-win" id="heroWdlWin">Win 100.0%</span>
+                <span class="wdl-draw" id="heroWdlDraw">Draw 0.0%</span>
+                <span class="wdl-loss" id="heroWdlLoss">Loss 0.0%</span>
+              </div>
+              <div class="wdl-track">
+                <div class="wdl-seg-win" id="heroSegWin" style="width: 100%"></div>
+                <div class="wdl-seg-draw" id="heroSegDraw" style="width: 0%"></div>
+                <div class="wdl-seg-loss" id="heroSegLoss" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="board-shell">
+              <div class="chessboard" id="heroBoard" aria-label="ChessAI Hero Board"></div>
+            </div>
+
+            <div class="pv-readout">
+              <div class="pv-top">
+                <span class="score-badge" id="heroScoreBadge">Mate in 15</span>
+                <span class="pv-meta mono-tag" id="heroMeta">depth 33 &bull; 3.06M nps &bull; tbhits 18,794</span>
+              </div>
+              <div class="pv-line mono-tag" id="heroPvLine">
+                e3f4 f8e7 f4f5 e7f6 a2e6 f6g7 e6g6 g7f8 f5f6
+              </div>
+            </div>
+
+            <div class="board-controls">
+              <button class="ctrl-btn" id="heroPrevBtn" title="Previous move">&larr; Prev</button>
+              <button class="ctrl-btn ctrl-btn-accent" id="heroPlayBtn" title="Play PV animation">&#9654; Play PV</button>
+              <button class="ctrl-btn" id="heroNextBtn" title="Next move">Next &rarr;</button>
+              <button class="ctrl-btn" id="heroResetBtn" title="Reset position">Reset</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture -->
+    <section id="architecture" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Engine Internals</span>
+          <h2>Engineered for Speed &amp; Tactical Accuracy</h2>
+          <p>Every subsystem in ChessAI is compiled with <code>-O3 -march=native -DUSE_PEXT -mbmi2 -flto=8</code> and Profile-Guided Optimization.</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+                <circle cx="12" cy="12" r="3.5"/>
+              </svg>
+            </div>
+            <h3>SFNNv16 Embedded NNUE</h3>
+            <p>
+              Ships with Stockfish 19’s <code>nn-1a298aa575a0.nnue</code> network embedded directly in the binary,
+              combining <code>HalfKAv2_hm</code>, <code>FullThreats</code>, and <code>PP_3wide</code> feature sets with
+              incremental accumulator updates and an optional classical eval fallback.
+            </p>
+            <span class="feature-tag">src/nnue/</span>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M3 12h4l3-9 4 18 3-9h4"/>
+              </svg>
+            </div>
+            <h3>Deep Selective Search</h3>
+            <p>
+              Principal Variation Search with aspiration windows, Null Move Pruning, ProbCut, Singular &amp;
+              Multi-Cut Extensions, Late Move Reductions, and multi-ply continuation, pawn, capture, and correction histories.
+            </p>
+            <span class="feature-tag">src/search.cpp</span>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect x="3" y="3" width="18" height="18" rx="3"/>
+                <path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>
+              </svg>
+            </div>
+            <h3>7-Man Syzygy Tablebases</h3>
+            <p>
+              Supports WDL and DTZ tablebases up to 7 pieces, 50-move rule awareness (`Syzygy50MoveRule`),
+              root DTZ move ranking, and bounded-overhead `syzygy_extend_pv()` mate-line extension.
+            </p>
+            <span class="feature-tag">src/syzygy/tbprobe.cpp</span>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M12 7v5l3.5 2"/>
+              </svg>
+            </div>
+            <h3>Adaptive Time &amp; Ponder</h3>
+            <p>
+              Dynamic time scaling via `fallingEval`, `timeReduction`, `bestMoveInstability`, and `nodesEffort`,
+              with full `ponder` / `ponderhit` and `nodestime` node-budget clock support.
+            </p>
+            <span class="feature-tag">src/timeman.cpp</span>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M4 7h16M4 12h16M4 17h16"/>
+                <circle cx="8" cy="7" r="1.5" fill="currentColor"/>
+                <circle cx="16" cy="12" r="1.5" fill="currentColor"/>
+                <circle cx="11" cy="17" r="1.5" fill="currentColor"/>
+              </svg>
+            </div>
+            <h3>Lazy SMP &amp; Large Pages</h3>
+            <p>
+              Scales from 1 to 1,024 worker threads with shared pawn/correction histories,
+              32-byte 3-entry transposition table clusters, and automatic Windows Large Pages (`SeLockMemoryPrivilege`) allocation.
+            </p>
+            <span class="feature-tag">src/thread.cpp &bull; src/tt.cpp</span>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+              </svg>
+            </div>
+            <h3>Skill &amp; Elo Calibration</h3>
+            <p>
+              Play at full Grandmaster strength (`Skill Level 20`) or dial in human-like opponents from
+              `1320` to `3190` Elo using `UCI_LimitStrength` and `UCI_Elo` with MultiPV move selection.
+            </p>
+            <span class="feature-tag">UCI_LimitStrength</span>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Board & Play vs ChessAI -->
+    <section id="explorer" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Interactive Board</span>
+          <h2>Play vs ChessAI &amp; Position Explorer</h2>
+          <p>Play a live game directly against your <code>ChessAI.exe</code> engine over the local UCI bridge, or step through benchmark Principal Variations.</p>
+        </div>
+
+        <div class="mode-switcher" role="tablist" aria-label="Board Mode">
+          <button class="mode-tab active" id="modePlayBtn" data-mode="play" role="tab" aria-selected="true">Play vs ChessAI</button>
+          <button class="mode-tab" id="modePvBtn" data-mode="pv" role="tab" aria-selected="false">PV Explorer</button>
+        </div>
+
+        <div class="explorer-layout">
+          <div class="explorer-board-col">
+            <div class="board-shell board-shell-lg" style="position:relative;">
+              <div class="chessboard" id="explorerBoard" aria-label="Interactive Chess Board"></div>
+              <div class="promo-overlay hidden" id="promoOverlay" role="dialog" aria-label="Choose promotion piece">
+                <div class="promo-card">
+                  <span class="promo-title">Promote Pawn</span>
+                  <div class="promo-choices" id="promoChoices"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Play Mode Controls -->
+            <div class="board-controls" id="playBoardControls">
+              <button class="ctrl-btn ctrl-btn-accent" id="playNewBtn">&#8635; New Game</button>
+              <button class="ctrl-btn" id="playUndoBtn">&larr; Undo</button>
+              <button class="ctrl-btn" id="playFlipBtn">&#8645; Flip</button>
+            </div>
+
+            <!-- PV Explorer Controls -->
+            <div class="board-controls hidden" id="pvBoardControls">
+              <button class="ctrl-btn" id="expFirstBtn">&#171; Start</button>
+              <button class="ctrl-btn" id="expPrevBtn">&larr; Prev</button>
+              <button class="ctrl-btn ctrl-btn-accent" id="expPlayBtn">&#9654; Play</button>
+              <button class="ctrl-btn" id="expNextBtn">Next &rarr;</button>
+              <button class="ctrl-btn" id="expFlipBtn">&#8645; Flip</button>
+            </div>
+          </div>
+
+          <div class="explorer-info-col">
+            <!-- Play Mode Settings & Status -->
+            <div id="playModePanel">
+              <div class="engine-conn-bar" id="engineConnBar">
+                <span class="conn-dot" id="connDot"></span>
+                <span id="connText">Checking local ChessAI.exe bridge...</span>
+              </div>
+
+              <div class="play-settings-grid">
+                <label class="setting-field">
+                  <span>Your Side</span>
+                  <select id="playSideSelect">
+                    <option value="w" selected>White</option>
+                    <option value="b">Black</option>
+                  </select>
+                </label>
+                <label class="setting-field">
+                  <span>Think Time</span>
+                  <select id="playTimeSelect">
+                    <option value="200">200 ms</option>
+                    <option value="500" selected>500 ms</option>
+                    <option value="1000">1.0 sec</option>
+                    <option value="2000">2.0 sec</option>
+                  </select>
+                </label>
+                <label class="setting-field">
+                  <span>Skill Level</span>
+                  <select id="playSkillSelect">
+                    <option value="20" selected>20 (Max)</option>
+                    <option value="14">14 (Strong)</option>
+                    <option value="8">8 (Club)</option>
+                    <option value="2">2 (Casual)</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <!-- PV Mode Presets -->
+            <div class="preset-tabs hidden" id="pvPresetTabs" role="tablist" aria-label="Preset Positions">
+              <button class="preset-tab active" data-preset="endgame" role="tab" aria-selected="true">Winning Endgame</button>
+              <button class="preset-tab" data-preset="tactical" role="tab" aria-selected="false">Bench Tactical</button>
+              <button class="preset-tab" data-preset="startpos" role="tab" aria-selected="false">Starting Position</button>
+            </div>
+
+            <div class="panel-box">
+              <div class="panel-row">
+                <div>
+                  <span class="panel-label" id="expEvalLabel">Game Status &amp; Eval</span>
+                  <div class="eval-big" id="expEvalText">White to move</div>
+                </div>
+                <div class="text-right">
+                  <span class="panel-label">Search Telemetry</span>
+                  <div class="mono-tag" id="expStatsText">Ready &bull; ChessAI 1.0</div>
+                </div>
+              </div>
+
+              <div class="wdl-bar-wrap">
+                <div class="wdl-labels">
+                  <span class="wdl-win" id="expWdlW">Win 50.0%</span>
+                  <span class="wdl-draw" id="expWdlD">Draw 0.0%</span>
+                  <span class="wdl-loss" id="expWdlL">Loss 50.0%</span>
+                </div>
+                <div class="wdl-track">
+                  <div class="wdl-seg-win" id="expSegW" style="width: 50%"></div>
+                  <div class="wdl-seg-draw" id="expSegD" style="width: 0%"></div>
+                  <div class="wdl-seg-loss" id="expSegL" style="width: 50%"></div>
+                </div>
+              </div>
+
+              <div class="fen-box">
+                <div class="fen-header">
+                  <span class="panel-label">Current FEN</span>
+                  <button class="copy-mini-btn" id="copyFenBtn">Copy FEN</button>
+                </div>
+                <code id="expFenText" class="fen-code">rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1</code>
+              </div>
+
+              <div class="moves-strip-wrap">
+                <span class="panel-label" id="expMovesLabel">Game Move History</span>
+                <div class="moves-strip" id="expMovesStrip"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- UCI Options Reference -->
+    <section id="uci-options" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Configuration</span>
+          <h2>Complete UCI Options Reference</h2>
+          <p>All 21 Universal Chess Interface options supported by ChessAI 1.0, ready for Arena, Cutechess, BanksiaGUI, or En Croissant.</p>
+        </div>
+
+        <div class="uci-toolbar">
+          <div class="search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+            </svg>
+            <input type="search" id="uciSearch" placeholder="Filter options (e.g. Syzygy, Threads, Hash, NNUE)..." aria-label="Filter UCI options" />
+          </div>
+          <div class="filter-pills" id="uciFilterPills">
+            <button class="pill active" data-cat="all">All (21)</button>
+            <button class="pill" data-cat="performance">Performance</button>
+            <button class="pill" data-cat="syzygy">Syzygy TB</button>
+            <button class="pill" data-cat="time">Time &amp; Ponder</button>
+            <button class="pill" data-cat="eval">NNUE &amp; Strength</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="uci-table">
+            <thead>
+              <tr>
+                <th>Option Name</th>
+                <th>Type</th>
+                <th>Default</th>
+                <th>Range</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody id="uciTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Build & CLI -->
+    <section id="build" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Developer &amp; GUI Setup</span>
+          <h2>Build From Source &amp; CLI Commands</h2>
+          <p>Compile a maximum-speed Profile-Guided Optimization binary or run diagnostics directly from your terminal.</p>
+        </div>
+
+        <div class="download-banner">
+          <div class="download-info">
+            <span class="download-badge">Windows x64 &bull; Ready to Play</span>
+            <h3>Download ChessAI 1.0 Executable</h3>
+            <p>
+              Pre-built <code>ChessAI.exe</code> (~100.4 MB) with embedded <code>SFNNv16</code> NNUE weights (<code>nn-1a298aa575a0.nnue</code>). Add directly to Arena, Cutechess, BanksiaGUI, or En Croissant.
+            </p>
+          </div>
+          <a href="../ChessAI.exe" download="ChessAI.exe" class="btn btn-primary">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            Download ChessAI.exe
+          </a>
+        </div>
+
+        <div class="build-grid">
+          <div class="code-panel">
+            <div class="code-tabs">
+              <button class="code-tab active" data-tab="pgo">PGO Release (Recommended)</button>
+              <button class="code-tab" data-tab="make">Standard Make</button>
+              <button class="code-tab" data-tab="cmake">CMake</button>
+            </div>
+            <div class="code-body">
+              <pre><code id="buildCodeText">mingw32-make profile-build</code></pre>
+              <button class="copy-btn" data-copy-target="buildCodeText">Copy</button>
+            </div>
+            <p class="code-note" id="buildCodeNote">
+              Runs a two-stage Profile-Guided Optimization build with <code>-O3 -march=native -DUSE_PEXT -mbmi2 -flto=8</code> and a 16 MB thread stack.
+            </p>
+          </div>
+
+          <div class="code-panel">
+            <div class="code-panel-title">Built-in UCI &amp; Diagnostic Commands</div>
+            <div class="cli-list">
+              <div class="cli-item">
+                <code>uci</code>
+                <span>Prints engine identity (<code>ChessAI 1.0</code>) and all 21 UCI options.</span>
+              </div>
+              <div class="cli-item">
+                <code>bench 16 1 8</code>
+                <span>Runs the deterministic 35-position benchmark suite (16 MB Hash, 1 thread, depth 8).</span>
+              </div>
+              <div class="cli-item">
+                <code>eval</code>
+                <span>Displays <code>SFNNv16</code> layer-stack NNUE and classical evaluation breakdowns.</span>
+              </div>
+              <div class="cli-item">
+                <code>perft 5</code>
+                <span>Verifies legal move generation speed and node counts from the current position.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <strong>ChessAI 1.0</strong> by <span>Sukthana</span>
+        <p>Licensed under the GNU General Public License v3.0 (GPL-3.0).</p>
+      </div>
+      <div class="footer-attr">
+        Derived in part from <a href="https://github.com/official-stockfish/Stockfish" target="_blank" rel="noopener noreferrer">Stockfish</a> (<code>sf_19</code>), incorporating <code>SFNNv16</code> NNUE (<code>nn-1a298aa575a0.nnue</code>) and Stockfish-derived search &amp; evaluation algorithms.
+      </div>
+    </div>
+  </footer>
+
+  <script src="chess_rules.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

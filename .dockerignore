@@ -1,0 +1,11 @@
+_backup_website/
+build/
+build-linux/
+src/
+.git/
+*.o
+*.obj
+*.gcda
+*.gcno
+__pycache__/
+*.pyc
