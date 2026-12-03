@@ -81,10 +81,31 @@ class UciEngineBridge:
         self._threads = 1
         return self._proc
 
+    def _raise_proc_error(self, context: str) -> None:
+        assert self._proc is not None
+        out = ""
+        try:
+            if self._proc.stdout is not None:
+                out = self._proc.stdout.read().strip()
+        except Exception:
+            pass
+        rc = self._proc.poll()
+        if rc is None:
+            try:
+                rc = self._proc.wait(timeout=1)
+            except Exception:
+                rc = None
+        self._proc = None
+        detail = f" ({out})" if out else ""
+        raise RuntimeError(f"Engine exited during {context} [rc={rc}]{detail}")
+
     def _send(self, cmd: str) -> None:
         assert self._proc is not None and self._proc.stdin is not None
-        self._proc.stdin.write(cmd + "\n")
-        self._proc.stdin.flush()
+        try:
+            self._proc.stdin.write(cmd + "\n")
+            self._proc.stdin.flush()
+        except BrokenPipeError:
+            self._raise_proc_error(f"send '{cmd}'")
 
     def _read_until(self, prefix: str) -> list[str]:
         assert self._proc is not None and self._proc.stdout is not None
@@ -95,7 +116,8 @@ class UciEngineBridge:
                 continue
             lines.append(line)
             if line.startswith(prefix):
-                break
+                return lines
+        self._raise_proc_error(f"wait for '{prefix}'")
         return lines
 
     def new_game(self) -> None:
